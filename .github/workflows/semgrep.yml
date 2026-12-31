@@ -1,0 +1,14 @@
+name: Semgrep SAST
+on: [push, pull_request]
+jobs:
+  semgrep:
+    runs-on: ubuntu-latest
+    container:
+      image: semgrep/semgrep
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scan vulnerable app (doit échouer)
+        run: semgrep scan --config auto --error vulnerable/
+        continue-on-error: true
+      - name: Scan fixed app (doit passer)
+        run: semgrep scan --config auto --error fixed/
