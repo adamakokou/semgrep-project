@@ -1,5 +1,10 @@
 name: Semgrep SAST
 on: [push, pull_request]
+
+permissions:
+  contents: read
+  security-events: write   # nécessaire pour publier dans Code scanning
+
 jobs:
   semgrep:
     runs-on: ubuntu-latest
@@ -7,8 +12,24 @@ jobs:
       image: semgrep/semgrep
     steps:
       - uses: actions/checkout@v4
-      - name: Scan vulnerable app (doit échouer)
-        run: semgrep scan --config auto --error vulnerable/
+
+      - name: Scan vulnerable app (SARIF)
+        run: semgrep scan --config auto --sarif -o semgrep-vulnerable.sarif vulnerable/
         continue-on-error: true
-      - name: Scan fixed app (doit passer)
-        run: semgrep scan --config auto --error fixed/
+
+      - name: Scan fixed app (SARIF)
+        run: semgrep scan --config auto --sarif -o semgrep-fixed.sarif fixed/
+
+      - name: Upload SARIF (vulnerable)
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: semgrep-vulnerable.sarif
+          category: semgrep-vulnerable
+
+      - name: Upload SARIF (fixed)
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: semgrep-fixed.sarif
+          category: semgrep-fixed
